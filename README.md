@@ -162,6 +162,27 @@ mvn clean package
 3. Accédez à l'application via `http://localhost:8080/todo-list2-1.0-SNAPSHOT/`
 
 
+## 📸 Captures d'Écran
+
+
+### 🔐 Page de Connexion
+![Page de connexion](screenshots/login.png)
+*Formulaire de connexion avec design moderne*
+
+### 🔐 Page de Création de Compte
+![Page de connexion](screenshots/sign-up.png)
+*Formulaire de creation de compte avec design moderne*
+
+### 🏠 Page d'Accueil
+![Page d'accueil](screenshots/dashboard.png)
+*Interface d'accueil*
+
+
+### ➕ Création de Tâche
+![Création de tâche](screenshots/add-task.png)
+*Formulaire de création de nouvelle tâche*
+
+
 ## 📖 Guide d'Utilisation
 
 ### 🔐 Connexion
