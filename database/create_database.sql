@@ -1,0 +1,244 @@
+-- -- =====================================================
+-- -- Script de création de la base de données Todo List
+-- -- =====================================================
+-- --
+-- -- Ce script crée la base de données et les tables nécessaires
+-- -- pour l'application Todo List développée avec JSP, Servlets et MySQL
+-- --
+-- -- Auteur: Assistant IA
+-- -- Date: 2024
+-- -- Version: 1.0
+-- -- =====================================================
+--
+-- -- Suppression de la base de données si elle existe (ATTENTION: supprime toutes les données)
+-- -- DÉCOMMENTER UNIQUEMENT POUR UNE NOUVELLE INSTALLATION
+-- -- DROP DATABASE IF EXISTS todo_app;
+--
+-- -- Création de la base de données
+-- CREATE DATABASE IF NOT EXISTS todo_app
+-- CHARACTER SET utf8mb4
+-- COLLATE utf8mb4_unicode_ci;
+--
+-- -- Utilisation de la base de données
+-- USE todo_app;
+--
+-- -- =====================================================
+-- -- Table des utilisateurs
+-- -- =====================================================
+-- CREATE TABLE IF NOT EXISTS users (
+--     id INT AUTO_INCREMENT PRIMARY KEY COMMENT 'Identifiant unique de l\'utilisateur',
+--     username VARCHAR(50) NOT NULL UNIQUE COMMENT 'Nom d\'utilisateur unique',
+--     password VARCHAR(100) NOT NULL COMMENT 'Mot de passe (non chiffré pour la démo)',
+--     fullname VARCHAR(100) NOT NULL COMMENT 'Nom complet de l\'utilisateur',
+--     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Date de création du compte',
+--     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Date de dernière modification'
+-- ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Table des utilisateurs de l\'application';
+--
+-- -- =====================================================
+-- -- Table des tâches (todos)
+-- -- =====================================================
+-- CREATE TABLE IF NOT EXISTS todos (
+--     id INT AUTO_INCREMENT PRIMARY KEY COMMENT 'Identifiant unique de la tâche',
+--     title VARCHAR(100) NOT NULL COMMENT 'Titre de la tâche',
+--     description VARCHAR(255) DEFAULT NULL COMMENT 'Description détaillée de la tâche',
+--     target_date DATETIME NOT NULL COMMENT 'Date et heure d\'échéance de la tâche',
+--     is_done BOOLEAN DEFAULT FALSE COMMENT 'Statut de la tâche (true = terminée, false = en cours)',
+--     user_id INT NOT NULL COMMENT 'Identifiant de l\'utilisateur propriétaire de la tâche',
+--     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Date de création de la tâche',
+--     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Date de dernière modification',
+--
+--     -- Contrainte de clé étrangère
+--     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
+--
+--     -- Index pour améliorer les performances
+--     INDEX idx_user_id (user_id),
+--     INDEX idx_target_date (target_date),
+--     INDEX idx_is_done (is_done),
+--     INDEX idx_user_status (user_id, is_done)
+--
+-- ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Table des tâches des utilisateurs';
+--
+-- -- =====================================================
+-- -- Données de test (optionnel)
+-- -- =====================================================
+--
+-- -- Insertion d'un utilisateur de test
+-- INSERT INTO users (username, password, fullname) VALUES
+-- ('admin', 'admin123', 'Administrateur'),
+-- ('riyad', 'riyad123', 'Utilisateur Démo'),
+-- ('azzam', 'azzam123', 'Utilisateur Test');
+--
+-- -- Insertion de quelques tâches de test
+-- INSERT INTO todos (title, description, target_date, is_done, user_id) VALUES
+-- ('Apprendre JSP', 'Maîtriser les bases de JSP et JSTL', '2024-12-31 23:59:59', FALSE, 1),
+-- ('Créer une application web', 'Développer une application complète avec JSP/Servlets', '2024-12-25 18:00:00', FALSE, 1),
+-- ('Configurer MySQL', 'Installer et configurer la base de données MySQL', '2024-12-20 12:00:00', TRUE, 1),
+-- ('Réviser les Servlets', 'Revoir les concepts de base des Servlets Java', '2024-12-15 14:30:00', TRUE, 2),
+-- ('Créer des pages JSP', 'Développer l\'interface utilisateur avec JSP', '2024-12-18 16:00:00', FALSE, 2),
+-- ('Tester l\'application', 'Effectuer des tests complets de l\'application', '2024-12-30 20:00:00', FALSE, 2);
+--
+-- -- =====================================================
+-- -- Vues utiles (optionnel)
+-- -- =====================================================
+--
+-- -- Vue pour obtenir les statistiques des utilisateurs
+-- CREATE OR REPLACE VIEW user_stats AS
+-- SELECT
+--     u.id,
+--     u.username,
+--     u.fullname,
+--     COUNT(t.id) as total_todos,
+--     COUNT(CASE WHEN t.is_done = TRUE THEN 1 END) as completed_todos,
+--     COUNT(CASE WHEN t.is_done = FALSE THEN 1 END) as pending_todos,
+--     ROUND(
+--         (COUNT(CASE WHEN t.is_done = TRUE THEN 1 END) * 100.0 / COUNT(t.id)),
+--         2
+--     ) as completion_percentage
+-- FROM users u
+-- LEFT JOIN todos t ON u.id = t.user_id
+-- GROUP BY u.id, u.username, u.fullname;
+--
+-- -- Vue pour obtenir les tâches avec informations utilisateur
+-- CREATE OR REPLACE VIEW todos_with_user AS
+-- SELECT
+--     t.id,
+--     t.title,
+--     t.description,
+--     t.target_date,
+--     t.is_done,
+--     t.created_at,
+--     t.updated_at,
+--     u.username,
+--     u.fullname
+-- FROM todos t
+-- JOIN users u ON t.user_id = u.id
+-- ORDER BY t.target_date ASC;
+--
+-- -- =====================================================
+-- -- Procédures stockées utiles (optionnel)
+-- -- =====================================================
+--
+-- DELIMITER //
+--
+-- -- Procédure pour nettoyer les tâches terminées anciennes
+-- CREATE PROCEDURE CleanOldCompletedTodos(IN days_old INT)
+-- BEGIN
+--     DELETE FROM todos
+--     WHERE is_done = TRUE
+--     AND updated_at < DATE_SUB(NOW(), INTERVAL days_old DAY);
+--
+--     SELECT ROW_COUNT() as deleted_todos;
+-- END //
+--
+-- -- Procédure pour obtenir les tâches en retard
+-- CREATE PROCEDURE GetOverdueTodos(IN user_id_param INT)
+-- BEGIN
+--     SELECT
+--         t.id,
+--         t.title,
+--         t.description,
+--         t.target_date,
+--         DATEDIFF(NOW(), t.target_date) as days_overdue
+--     FROM todos t
+--     WHERE t.user_id = user_id_param
+--     AND t.is_done = FALSE
+--     AND t.target_date < NOW()
+--     ORDER BY t.target_date ASC;
+-- END //
+--
+-- DELIMITER ;
+--
+-- -- =====================================================
+-- -- Triggers (optionnel)
+-- -- =====================================================
+--
+-- -- Trigger pour mettre à jour automatiquement updated_at
+-- DELIMITER //
+--
+-- CREATE TRIGGER update_users_updated_at
+-- BEFORE UPDATE ON users
+-- FOR EACH ROW
+-- BEGIN
+--     SET NEW.updated_at = CURRENT_TIMESTAMP;
+-- END //
+--
+-- CREATE TRIGGER update_todos_updated_at
+-- BEFORE UPDATE ON todos
+-- FOR EACH ROW
+-- BEGIN
+--     SET NEW.updated_at = CURRENT_TIMESTAMP;
+-- END //
+--
+-- DELIMITER ;
+--
+-- -- =====================================================
+-- -- Permissions et utilisateur de l'application
+-- -- =====================================================
+--
+-- -- Création d'un utilisateur spécifique pour l'application (optionnel)
+-- -- ATTENTION: Modifiez le mot de passe selon vos besoins de sécurité
+-- CREATE USER IF NOT EXISTS 'todo_app_user'@'localhost' IDENTIFIED BY 'todo_app_password';
+--
+-- -- Attribution des permissions
+-- GRANT SELECT, INSERT, UPDATE, DELETE ON todo_app.* TO 'todo_app_user'@'localhost';
+-- GRANT EXECUTE ON PROCEDURE todo_app.CleanOldCompletedTodos TO 'todo_app_user'@'localhost';
+-- GRANT EXECUTE ON PROCEDURE todo_app.GetOverdueTodos TO 'todo_app_user'@'localhost';
+--
+-- -- Application des permissions
+-- FLUSH PRIVILEGES;
+--
+-- -- =====================================================
+-- -- Vérification de l'installation
+-- -- =====================================================
+--
+-- -- Affichage des informations de la base de données
+-- SELECT 'Base de données créée avec succès!' as message;
+-- SELECT DATABASE() as current_database;
+-- SELECT COUNT(*) as total_users FROM users;
+-- SELECT COUNT(*) as total_todos FROM todos;
+--
+-- -- Affichage des tables créées
+-- SHOW TABLES;
+--
+-- -- Affichage de la structure des tables
+-- DESCRIBE users;
+-- DESCRIBE todos;
+--
+-- -- =====================================================
+-- -- Instructions d'utilisation
+-- -- =====================================================
+--
+-- /*
+-- INSTRUCTIONS D'UTILISATION:
+--
+-- 1. CONFIGURATION DE LA BASE DE DONNÉES:
+--    - Assurez-vous que MySQL est installé et en cours d'exécution
+--    - Connectez-vous à MySQL en tant qu'administrateur (root)
+--    - Exécutez ce script: mysql -u root -p < create_database.sql
+--
+-- 2. CONFIGURATION DE L'APPLICATION:
+--    - Modifiez le fichier DBConnection.java avec vos paramètres de connexion
+--    - URL: jdbc:mysql://localhost:3306/todo_app
+--    - Utilisateur: root (ou todo_app_user si vous utilisez l'utilisateur dédié)
+--    - Mot de passe: votre mot de passe MySQL
+--
+-- 3. DONNÉES DE TEST:
+--    - Un utilisateur admin (username: admin, password: admin123)
+--    - Un utilisateur demo (username: demo, password: demo123)
+--    - Quelques tâches d'exemple
+--
+-- 4. SÉCURITÉ:
+--    - Changez les mots de passe par défaut en production
+--    - Utilisez un chiffrement pour les mots de passe
+--    - Configurez un utilisateur dédié avec des permissions limitées
+--
+-- 5. MAINTENANCE:
+--    - Utilisez la procédure CleanOldCompletedTodos() pour nettoyer les anciennes tâches
+--    - Surveillez les performances avec les index créés
+--    - Effectuez des sauvegardes régulières
+--
+-- 6. DÉVELOPPEMENT:
+--    - Les vues user_stats et todos_with_user facilitent les requêtes complexes
+--    - Les triggers maintiennent automatiquement les timestamps
+--    - Les procédures stockées offrent des fonctionnalités avancées
+-- */
